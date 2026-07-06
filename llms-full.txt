@@ -57,6 +57,133 @@ app without learning Rust or hand-wiring IPC.
 </Cards>
 
 
+# Project structure (/en/docs/getting-started/project-structure)
+
+
+
+A scaffolded app looks like a Next.js project. You only touch `src/` and
+`murasaki.config.ts` — murasaki owns the app shell and the client bootstrap, so
+there's no `index.html` or entry file to maintain.
+
+```txt
+my-app/
+├─ src/
+│  ├─ app/                 # pages, layouts, globals.css (file-based routing)
+│  │  ├─ layout.tsx        # root layout — wrap it in <App>
+│  │  ├─ page.tsx          # "/" route
+│  │  └─ about/page.tsx    # "/about" route
+│  ├─ api/                 # API route handlers -> /api/*
+│  │  └─ hello/route.ts    # GET/POST handlers
+│  ├─ actions.ts           # 'use server' functions (server actions)
+│  ├─ middleware.ts        # runs before every route (optional)
+│  ├─ lib/                 # your app code (stores, helpers)
+│  └─ assets/              # images, icons
+├─ murasaki.config.ts      # app identity, window, signing
+├─ tailwind.config.ts
+└─ package.json
+```
+
+## `src/app/` — routes [#srcapp--routes]
+
+File-based routing over `src/app/**/page.tsx`, with `layout.tsx`, dynamic
+`[param]` segments, and `loading` / `error` / `not-found` boundaries. Your root
+layout wraps everything in `<App>`. See [Routing](/docs/guides/routing).
+
+## `src/api/` — API routes [#srcapi--api-routes]
+
+`src/api/<path>/route.ts` exports one function per HTTP method and is served at
+`/api/<path>`. These run on the server (Node) in both dev and prod. See
+[API Routes](/docs/guides/api-routes).
+
+## Server actions [#server-actions]
+
+`'use server'` functions (anywhere under `src/`, e.g. `src/actions.ts`) run on
+the server and are called from the client with `useAction`. See
+[Server Actions](/docs/guides/server-actions).
+
+## `murasaki.config.ts` [#murasakiconfigts]
+
+Your app's identity, window, and build settings:
+
+```ts title="murasaki.config.ts"
+import { defineConfig } from 'murasaki'
+
+export default defineConfig({
+  appId: 'com.example.my-app',
+  productName: 'My App',
+  version: '0.1.0',
+  icon: 'src/assets/icon.png',
+  window: { width: 1000, height: 700 },
+})
+```
+
+See [Configuration](/docs/building/configuration) for every field.
+
+
+# Quick start (/en/docs/getting-started/quick-start)
+
+
+
+## Prerequisites [#prerequisites]
+
+* **Node.js 22+**
+* **macOS** (Apple Silicon or Intel) for building `.app` / `.dmg`. `murasaki dev`
+  works cross-platform; bundling is macOS-only for now.
+
+## Scaffold [#scaffold]
+
+```bash
+pnpm create murasaki@latest my-app
+cd my-app
+```
+
+This creates a React 19 + Vite + Tailwind app with a Next.js-like layout, a
+native window, and a working context menu — no `index.html` or entry file to
+maintain (murasaki owns the app shell).
+
+## Develop [#develop]
+
+```bash
+pnpm dev
+```
+
+A native window opens on top of the Vite dev server — **React Fast Refresh and
+HMR work as usual**. Edit `src/app/page.tsx` and the window updates instantly.
+
+Right-click anywhere for the app's native menu; right-click the card for its own
+scoped menu — both are real `NSMenu`s, not HTML popups.
+
+## Build a distributable [#build-a-distributable]
+
+```bash
+pnpm bundle       # -> dist/bundle/<App>.app
+pnpm installer    # -> dist/<App>-<version>.dmg  (drag-to-install)
+```
+
+The `.app` ships a portable Node runtime and a native launcher, so it runs on
+other Macs — not just your build machine. To build for the other architecture:
+
+```bash
+pnpm bundle --arch x64     # build an x64 .app on an Apple Silicon Mac
+```
+
+<Callout type="warn">
+  Unsigned builds trigger Gatekeeper on other machines (recipients right-click →
+  **Open** the first time). To ship a signed, notarized app with no warning, see
+  [Distribution → Signing](/docs/building/distribution#signing--notarization).
+</Callout>
+
+## Next [#next]
+
+<Cards>
+  <Card title="Project structure" href="/docs/getting-started/project-structure" />
+
+  <Card title="Routing" href="/docs/guides/routing" />
+
+  <Card title="Distribution" href="/docs/building/distribution" />
+</Cards>
+
+
 # CLI reference (/en/docs/building/cli)
 
 
@@ -406,133 +533,6 @@ Add these repository secrets to sign + notarize (omit them all for an unsigned
   <Card title="CLI reference" href="/docs/building/cli" />
 
   <Card title="Configuration" href="/docs/building/configuration" />
-</Cards>
-
-
-# Project structure (/en/docs/getting-started/project-structure)
-
-
-
-A scaffolded app looks like a Next.js project. You only touch `src/` and
-`murasaki.config.ts` — murasaki owns the app shell and the client bootstrap, so
-there's no `index.html` or entry file to maintain.
-
-```txt
-my-app/
-├─ src/
-│  ├─ app/                 # pages, layouts, globals.css (file-based routing)
-│  │  ├─ layout.tsx        # root layout — wrap it in <App>
-│  │  ├─ page.tsx          # "/" route
-│  │  └─ about/page.tsx    # "/about" route
-│  ├─ api/                 # API route handlers -> /api/*
-│  │  └─ hello/route.ts    # GET/POST handlers
-│  ├─ actions.ts           # 'use server' functions (server actions)
-│  ├─ middleware.ts        # runs before every route (optional)
-│  ├─ lib/                 # your app code (stores, helpers)
-│  └─ assets/              # images, icons
-├─ murasaki.config.ts      # app identity, window, signing
-├─ tailwind.config.ts
-└─ package.json
-```
-
-## `src/app/` — routes [#srcapp--routes]
-
-File-based routing over `src/app/**/page.tsx`, with `layout.tsx`, dynamic
-`[param]` segments, and `loading` / `error` / `not-found` boundaries. Your root
-layout wraps everything in `<App>`. See [Routing](/docs/guides/routing).
-
-## `src/api/` — API routes [#srcapi--api-routes]
-
-`src/api/<path>/route.ts` exports one function per HTTP method and is served at
-`/api/<path>`. These run on the server (Node) in both dev and prod. See
-[API Routes](/docs/guides/api-routes).
-
-## Server actions [#server-actions]
-
-`'use server'` functions (anywhere under `src/`, e.g. `src/actions.ts`) run on
-the server and are called from the client with `useAction`. See
-[Server Actions](/docs/guides/server-actions).
-
-## `murasaki.config.ts` [#murasakiconfigts]
-
-Your app's identity, window, and build settings:
-
-```ts title="murasaki.config.ts"
-import { defineConfig } from 'murasaki'
-
-export default defineConfig({
-  appId: 'com.example.my-app',
-  productName: 'My App',
-  version: '0.1.0',
-  icon: 'src/assets/icon.png',
-  window: { width: 1000, height: 700 },
-})
-```
-
-See [Configuration](/docs/building/configuration) for every field.
-
-
-# Quick start (/en/docs/getting-started/quick-start)
-
-
-
-## Prerequisites [#prerequisites]
-
-* **Node.js 22+**
-* **macOS** (Apple Silicon or Intel) for building `.app` / `.dmg`. `murasaki dev`
-  works cross-platform; bundling is macOS-only for now.
-
-## Scaffold [#scaffold]
-
-```bash
-pnpm create murasaki@latest my-app
-cd my-app
-```
-
-This creates a React 19 + Vite + Tailwind app with a Next.js-like layout, a
-native window, and a working context menu — no `index.html` or entry file to
-maintain (murasaki owns the app shell).
-
-## Develop [#develop]
-
-```bash
-pnpm dev
-```
-
-A native window opens on top of the Vite dev server — **React Fast Refresh and
-HMR work as usual**. Edit `src/app/page.tsx` and the window updates instantly.
-
-Right-click anywhere for the app's native menu; right-click the card for its own
-scoped menu — both are real `NSMenu`s, not HTML popups.
-
-## Build a distributable [#build-a-distributable]
-
-```bash
-pnpm bundle       # -> dist/bundle/<App>.app
-pnpm installer    # -> dist/<App>-<version>.dmg  (drag-to-install)
-```
-
-The `.app` ships a portable Node runtime and a native launcher, so it runs on
-other Macs — not just your build machine. To build for the other architecture:
-
-```bash
-pnpm bundle --arch x64     # build an x64 .app on an Apple Silicon Mac
-```
-
-<Callout type="warn">
-  Unsigned builds trigger Gatekeeper on other machines (recipients right-click →
-  **Open** the first time). To ship a signed, notarized app with no warning, see
-  [Distribution → Signing](/docs/building/distribution#signing--notarization).
-</Callout>
-
-## Next [#next]
-
-<Cards>
-  <Card title="Project structure" href="/docs/getting-started/project-structure" />
-
-  <Card title="Routing" href="/docs/guides/routing" />
-
-  <Card title="Distribution" href="/docs/building/distribution" />
 </Cards>
 
 
