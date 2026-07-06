@@ -1,0 +1,19 @@
+# Docs
+
+- [Introduction](/docs): Next.js DX for desktop apps — React 19 + Vite, Rust-native, without writing Rust.
+- Getting Started
+  - [Quick start](/docs/getting-started/quick-start): Scaffold a murasaki app, run it with HMR, and build a distributable.
+  - [Project structure](/docs/getting-started/project-structure): What lives where in a murasaki app.
+- Guides
+  - [Routing](/docs/guides/routing): File-based routing over src/app — pages, layouts, dynamic segments, and navigation.
+  - [Server Actions](/docs/guides/server-actions): 'use server' functions that run in Node, called from React with useAction.
+  - [API Routes](/docs/guides/api-routes): Next.js-style file-based HTTP endpoints under src/api.
+  - [Metadata](/docs/guides/metadata): Per-route document title, description, and Open Graph tags.
+  - [Middleware](/docs/guides/middleware): A route guard that runs before every client-side navigation.
+  - [Native APIs](/docs/guides/native-apis): What's exposed to your app from murasaki's native surface today.
+  - [Context Menu](/docs/guides/context-menu): Declare a real OS context menu with useContextMenu — no HTML popup involved.
+  - [Styling](/docs/guides/styling): Tailwind CSS + @murasakijs/ui, a shadcn-style component library.
+- Building & Distribution
+  - [CLI reference](/docs/building/cli): Every murasaki command — dev, build, bundle, installer, and more.
+  - [Configuration](/docs/building/configuration): Full reference for murasaki.config.ts.
+  - [Distribution](/docs/building/distribution): Shipping a real .app / .dmg — cross-arch builds, signing, notarization, and CI.

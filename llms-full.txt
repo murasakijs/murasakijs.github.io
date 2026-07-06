@@ -1,0 +1,1155 @@
+# Introduction (/docs)
+
+
+
+**murasaki** lets you build native desktop apps the way you build a Next.js
+app: file-based routing, layouts, server actions, API routes, and React 19 —
+running in a Rust-native window, not Electron's bundled Chromium.
+
+You write React and TypeScript. murasaki ships a small Rust core
+(`@murasakijs/native`, built on tao/wry/muda) that gives you a real native
+window, native menus, and OS integration — **without you writing any Rust**.
+
+## Why murasaki [#why-murasaki]
+
+|                | murasaki                     | Electron           | Tauri                 |
+| -------------- | ---------------------------- | ------------------ | --------------------- |
+| UI runtime     | OS WebView (wry)             | bundled Chromium   | OS WebView            |
+| Language       | TypeScript / React           | TypeScript / React | TypeScript + **Rust** |
+| DX             | **Next.js-style** (Vite HMR) | manual wiring      | manual wiring         |
+| Memory (idle)  | \~1/5 of Electron\*          | baseline           | small                 |
+| Server actions | `defineAction` / `useAction` | manual IPC         | manual IPC / commands |
+
+<sub>
+  \* Commonly-cited ballpark for Electron/Tauri — not a measured benchmark.
+</sub>
+
+**Choose murasaki if** you know React/Next.js and want a small-footprint desktop
+app without learning Rust or hand-wiring IPC.
+
+## What you get [#what-you-get]
+
+* **File-based routing** — `src/app/**/page.tsx`, layouts, dynamic segments,
+  `loading` / `error` / `not-found`, `middleware.ts`. See [Routing](/docs/guides/routing).
+* **Server Actions** — `'use server'` + `defineAction` / `useAction`, the React
+  19 shape you already know. See [Server Actions](/docs/guides/server-actions).
+* **API Routes** — Next.js-style `src/api/**/route.ts` HTTP endpoints. See
+  [API Routes](/docs/guides/api-routes).
+* **Native window & menus** — a real native window, a native menu bar, and
+  scoped native context menus (`NSMenu`, not HTML popups). See
+  [Native APIs](/docs/guides/native-apis).
+* **UI kit** — `@murasakijs/ui`, a shadcn-style component library.
+* **Real distribution** — portable, cross-arch `.app` bundles, optional code
+  signing + notarization. See [Distribution](/docs/building/distribution).
+
+<Callout type="info">
+  Bundling to `.app` / `.dmg` is macOS-only today. Windows (`.msi`) and Linux
+  (`.AppImage`) are on the roadmap; the Rust core already builds for all five
+  targets.
+</Callout>
+
+## Next steps [#next-steps]
+
+<Cards>
+  <Card title="Quick start" href="/docs/getting-started/quick-start" description="Scaffold, run, and ship your first app." />
+
+  <Card title="Project structure" href="/docs/getting-started/project-structure" description="What lives where in a murasaki app." />
+</Cards>
+
+
+# CLI reference (/docs/building/cli)
+
+
+
+```txt
+murasaki dev         Start the Vite dev server + native window (HMR, Fast Refresh)
+murasaki build       Production Vite build → dist/client
+murasaki bundle      Native app folder / .app for the current platform
+murasaki installer   Distributable installer for the current platform
+murasaki init        Install the Rust toolchain (only if you're hacking on @murasakijs/native)
+murasaki icon        Generate .icns / .ico / .png from a single PNG
+murasaki release     Auto-update manifest helpers
+murasaki help        Show this help
+```
+
+<Callout type="warn">
+  `murasaki bundle` and `murasaki installer` are implemented and verified on
+  **macOS** today. On other platforms they currently print a "not supported
+  yet" message instead of producing an installer — `murasaki dev` itself works
+  on macOS, Windows, and Linux.
+</Callout>
+
+## `murasaki dev` [#murasaki-dev]
+
+Boots the Vite dev server in a child process and attaches a native window
+pointed at it — React Fast Refresh + HMR work as usual; edit and save, the
+window updates. Runs on `config.devPort` (default `5178`), auto-incrementing
+if that port is taken.
+
+## `murasaki build` [#murasaki-build]
+
+A production Vite build → `dist/client`.
+
+## `murasaki bundle` [#murasaki-bundle]
+
+Packages `dist/client` + the compiled server-actions registry + a portable
+Node runtime + the native launcher binary into a `<productName>.app` at
+`dist/bundle/`.
+
+```bash
+murasaki bundle              # host arch, ad-hoc signed (unsigned distribution)
+murasaki bundle --arch x64   # cross-arch: build an x64 .app on Apple Silicon
+murasaki bundle --sign       # sign with your Developer ID
+murasaki bundle --no-build   # reuse an existing dist/client instead of rebuilding
+```
+
+* **`--arch arm64|x64`** — target architecture (defaults to the host arch).
+* **`--sign`** — Developer ID-sign the `.app` (see [Distribution](/docs/building/distribution#signing--notarization)).
+* **`--no-build`** — skip the Vite rebuild if `dist/client` already exists.
+
+## `murasaki installer` [#murasaki-installer]
+
+Wraps the `.app` from `bundle` into a drag-to-install `.dmg` at
+`dist/<productName>-<version>.dmg`, styled with a background image and
+positioned icons (falls back to a plain DMG if Finder-styling fails, e.g.
+missing Automation permission).
+
+```bash
+murasaki installer                     # unsigned .dmg (re-bundles first)
+murasaki installer --sign --notarize   # Developer ID sign + submit to Apple + staple
+murasaki installer --no-build          # reuse an existing dist/bundle/<App>.app
+```
+
+* **`--sign`** — forwarded to `bundle`.
+* **`--notarize`** — submit the signed `.dmg` to Apple's notary service and
+  staple the ticket; requires `--sign`.
+* **`--arch arm64|x64`** — forwarded to `bundle`.
+
+## `murasaki init` [#murasaki-init]
+
+Checks for `rustc` and prints an install command if it's missing. Only needed
+if you're hacking on `@murasakijs/native` itself — end users of murasaki never
+need Rust; prebuilt binaries come down from npm.
+
+## `murasaki icon` [#murasaki-icon]
+
+```bash
+murasaki icon assets/logo.png
+```
+
+Generates `dist/icons/icon.icns` (macOS, via `sips` + `iconutil`) from a
+single 1024px PNG. On non-macOS platforms it currently prints a "PNG-only"
+notice — `.ico` / Linux icon sets are on the roadmap.
+
+## `murasaki release` [#murasaki-release]
+
+```bash
+murasaki release --generate-manifest --base-url <url> --version <v>
+```
+
+Emits the update-manifest JSON that `useUpdate()` expects, hashing whatever
+per-platform artifacts it finds under `dist/<version>/`. Only needed for the
+`custom` updater provider — the `github` provider derives release info
+directly from your GitHub Releases.
+
+## Next [#next]
+
+<Cards>
+  <Card title="Configuration" href="/docs/building/configuration" />
+
+  <Card title="Distribution" href="/docs/building/distribution" />
+</Cards>
+
+
+# Configuration (/docs/building/configuration)
+
+
+
+`murasaki.config.ts` (or `.js` / `.mjs`) at your project root describes your
+app's identity, window, and build settings:
+
+```ts title="murasaki.config.ts"
+import { defineConfig } from 'murasaki'
+
+export default defineConfig({
+  appId: 'app.murasaki.example',
+  productName: 'Murasaki App',
+  version: '0.1.0',
+  icon: 'assets/icon.png',
+  window: {
+    title: 'Murasaki App',
+    width: 1000,
+    height: 700,
+  },
+})
+```
+
+`defineConfig` is just an identity function for type inference — there's
+nothing to await or configure beyond the object you pass it.
+
+## Top-level fields [#top-level-fields]
+
+| Field         | Type             | Description                                                                                                                                                                                                                                                                               |
+| ------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `appId`       | `string`         | **Required.** Bundle identifier (e.g. `com.example.my-app`) — becomes `CFBundleIdentifier` on macOS.                                                                                                                                                                                      |
+| `productName` | `string`         | **Required.** Display name — the `.app` filename, Dock/menu-bar label, and DMG volume name.                                                                                                                                                                                               |
+| `version`     | `string?`        | App version. Shown in the native About panel; used in the `.dmg` filename. Defaults to `0.0.0`.                                                                                                                                                                                           |
+| `description` | `string?`        | Short description shown in the native "About `<app>`" panel.                                                                                                                                                                                                                              |
+| `copyright`   | `string?`        | Copyright notice shown in the About panel.                                                                                                                                                                                                                                                |
+| `homepage`    | `string?`        | Homepage URL shown in the About panel.                                                                                                                                                                                                                                                    |
+| `authors`     | `string[]?`      | Author names shown in the About panel (Windows/Linux only).                                                                                                                                                                                                                               |
+| `window`      | `WindowConfig?`  | Window shape — see [below](#window).                                                                                                                                                                                                                                                      |
+| `updater`     | `UpdaterConfig?` | Auto-update source — see [below](#updater).                                                                                                                                                                                                                                               |
+| `locales`     | `string[]?`      | BCP-47 UI languages your app supports (e.g. `['en', 'ja']`). Feeds the macOS bundle's `CFBundleLocalizations` and constrains murasaki's default native menu translations. Defaults to every language murasaki ships menu translations for: `en`, `ja`, `zh-Hans`, `ko`, `es`, `fr`, `de`. |
+| `devPort`     | `number?`        | Vite dev server port during `murasaki dev`. Defaults to `5178` (auto-increments if taken).                                                                                                                                                                                                |
+| `targets`     | `Target[]?`      | Build targets. Defaults to the host platform. One or more of `darwin-arm64`, `darwin-x64`, `win32-x64`, `win32-arm64`, `linux-x64`, `linux-arm64`.                                                                                                                                        |
+| `icon`        | `string?`        | Path to a source PNG (ideally 1024px). `murasaki icon` / `murasaki bundle` fan it out to `.icns` / `.ico` / a PNG set.                                                                                                                                                                    |
+| `installer`   | `object?`        | `.dmg` styling — see [below](#installer).                                                                                                                                                                                                                                                 |
+| `sign`        | `object?`        | macOS code-signing — see [below](#sign).                                                                                                                                                                                                                                                  |
+
+## `window` [#window]
+
+| Field                    | Type                                      | Description                                |
+| ------------------------ | ----------------------------------------- | ------------------------------------------ |
+| `title`                  | `string?`                                 | Window title bar text, set once at launch. |
+| `width` / `height`       | `number?`                                 | Initial window size.                       |
+| `minWidth` / `minHeight` | `number?`                                 | Minimum window size.                       |
+| `resizable`              | `boolean?`                                | Whether the window can be resized.         |
+| `transparent`            | `boolean?`                                | Transparent window background.             |
+| `vibrancy`               | `'hud' \| 'sidebar' \| 'popover' \| null` | macOS translucent window vibrancy.         |
+
+<Callout type="warn">
+  `vibrancy` is declared but not yet applied by the native binding — setting
+  it is currently a no-op (support is planned).
+</Callout>
+
+## `updater` [#updater]
+
+A discriminated union on `provider`:
+
+```ts
+type UpdaterConfig =
+  | {
+      provider: 'github'
+      repo: string              // "owner/repo"
+      channel?: string
+      checkOnStart?: boolean
+      checkInterval?: string
+    }
+  | {
+      provider: 'custom'
+      endpoint: string          // URL serving the manifest `murasaki release` generates
+      publicKey?: string
+      checkOnStart?: boolean
+      checkInterval?: string
+    }
+```
+
+Consumed by `useUpdate()` / `<UpdateButton />` — see
+[Native APIs → Auto-update](/docs/guides/native-apis#auto-update).
+
+## `installer` [#installer]
+
+Styling for the `.dmg` produced by `murasaki installer`. Omit entirely to use
+murasaki's default background.
+
+| Field        | Type                                 | Description                                                                                                |
+| ------------ | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `background` | `string?`                            | Path (relative to the project root) to a custom DMG background PNG. Overrides murasaki's default.          |
+| `window`     | `{ width: number; height: number }?` | DMG window content size in points. Default `{ width: 640, height: 420 }` (matches the default background). |
+| `iconSize`   | `number?`                            | Icon size in the DMG window. Default `128`.                                                                |
+
+## `sign` [#sign]
+
+macOS code-signing. murasaki signs with **your** certificate — it ships none
+of its own. Notarization credentials are read from environment variables,
+never from this config — see
+[Distribution → Signing](/docs/building/distribution#signing--notarization).
+
+| Field          | Type      | Description                                                                                                                                                                     |
+| -------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `identity`     | `string?` | Signing identity, e.g. `"Developer ID Application: Name (TEAMID)"`. Defaults to `$MURASAKI_SIGN_IDENTITY`, then the first "Developer ID Application" identity in your keychain. |
+| `entitlements` | `string?` | Path to a custom entitlements `.plist`. Defaults to a Node-friendly hardened-runtime set (JIT + unsigned executable memory + disabled library validation).                      |
+
+## Next [#next]
+
+<Cards>
+  <Card title="CLI reference" href="/docs/building/cli" />
+
+  <Card title="Distribution" href="/docs/building/distribution" />
+</Cards>
+
+
+# Distribution (/docs/building/distribution)
+
+
+
+`murasaki bundle` / `murasaki installer` are implemented and verified on
+**macOS** today (`.app` / `.dmg`); other platforms currently print a "not
+supported yet" message. `@murasakijs/native` itself already ships prebuilt
+binaries for macOS (arm64/x64), Windows (x64), and Linux (x64/arm64) — app
+packaging for Windows/Linux is on the roadmap.
+
+## Cross-arch builds [#cross-arch-builds]
+
+The `.app` bundles a portable, target-specific Node runtime (a checksum-verified
+download from nodejs.org, cached under `~/.murasaki/node/`) plus the compiled
+native launcher binary — not whatever `node` happens to be running the CLI. That
+means an Apple Silicon dev machine can also produce an Intel build, and vice
+versa:
+
+```bash
+murasaki bundle --arch x64     # build an x64 .app on an Apple Silicon Mac
+murasaki bundle --arch arm64   # build an arm64 .app on an Intel Mac
+```
+
+`murasaki installer` forwards `--arch` to `bundle` the same way.
+
+## Signing & notarization [#signing--notarization]
+
+By default, `murasaki bundle` / `murasaki installer` produce an **unsigned**
+(ad-hoc) `.app` / `.dmg` — recipients open it the first time with right-click →
+**Open**, or by running:
+
+```bash
+xattr -dr com.apple.quarantine "<path>"
+```
+
+For warning-free distribution, sign and notarize with your own Apple
+Developer ID — murasaki ships no certificate of its own:
+
+```bash
+murasaki bundle --sign                 # Developer ID-sign the .app
+murasaki installer --sign --notarize   # + submit the .dmg to Apple, staple the ticket
+```
+
+* **`--sign`** signs the `.app` with a hardened runtime (Apple's documented
+  flow: inner code first, then the outer bundle). The signing identity
+  resolves from `$MURASAKI_SIGN_IDENTITY`, then `config.sign.identity`, then
+  the first "Developer ID Application" identity in your keychain. Entitlements
+  come from `config.sign.entitlements` if set, otherwise a default plist
+  granting Node the JIT / unsigned-executable-memory / no-library-validation
+  entitlements it needs under the hardened runtime.
+* **`--notarize`** requires `--sign` (notarization only accepts Developer
+  ID-signed code) and reads credentials from `APPLE_ID`, `APPLE_TEAM_ID`, and
+  `APPLE_APP_PASSWORD` (an app-specific password) — **never from config or a
+  file**. It submits the `.dmg` to Apple's notary service, waits for the
+  result, then staples the ticket so Gatekeeper can verify it offline.
+
+Both require a paid Apple Developer Program membership.
+
+### Signed releases with GitHub Actions [#signed-releases-with-github-actions]
+
+Build + (optionally) sign + notarize a `.dmg` on tag push and attach it to a
+GitHub Release. Add this as `.github/workflows/release.yml` in your app:
+
+```yaml title=".github/workflows/release.yml"
+name: Release
+on:
+  push:
+    tags: ['v*']
+jobs:
+  release:
+    runs-on: macos-14
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: pnpm install
+      - name: Import signing certificate
+        if: ${{ secrets.APPLE_CERTIFICATE_P12 != '' }}
+        env:
+          CERT_P12: ${{ secrets.APPLE_CERTIFICATE_P12 }}
+          CERT_PW: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          KC="$RUNNER_TEMP/app.keychain-db"
+          security create-keychain -p "" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "" "$KC"
+          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$CERT_PW" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "" "$KC"
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+      - name: Build installer
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          HAS_CERT: ${{ secrets.APPLE_CERTIFICATE_P12 != '' }}
+        run: |
+          if [ "$HAS_CERT" = "true" ]; then
+            pnpm exec murasaki installer --sign --notarize
+          else
+            pnpm exec murasaki installer
+          fi
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.dmg
+```
+
+Add these repository secrets to sign + notarize (omit them all for an unsigned
+`.dmg`): `APPLE_CERTIFICATE_P12` (base64 of your Developer ID `.p12`),
+`APPLE_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD`.
+
+<Callout type="info">
+  Never commit these secrets to config or source — `--notarize` deliberately
+  only reads them from the environment.
+</Callout>
+
+## Next [#next]
+
+<Cards>
+  <Card title="CLI reference" href="/docs/building/cli" />
+
+  <Card title="Configuration" href="/docs/building/configuration" />
+</Cards>
+
+
+# Project structure (/docs/getting-started/project-structure)
+
+
+
+A scaffolded app looks like a Next.js project. You only touch `src/` and
+`murasaki.config.ts` — murasaki owns the app shell and the client bootstrap, so
+there's no `index.html` or entry file to maintain.
+
+```txt
+my-app/
+├─ src/
+│  ├─ app/                 # pages, layouts, globals.css (file-based routing)
+│  │  ├─ layout.tsx        # root layout — wrap it in <App>
+│  │  ├─ page.tsx          # "/" route
+│  │  └─ about/page.tsx    # "/about" route
+│  ├─ api/                 # API route handlers -> /api/*
+│  │  └─ hello/route.ts    # GET/POST handlers
+│  ├─ actions.ts           # 'use server' functions (server actions)
+│  ├─ middleware.ts        # runs before every route (optional)
+│  ├─ lib/                 # your app code (stores, helpers)
+│  └─ assets/              # images, icons
+├─ murasaki.config.ts      # app identity, window, signing
+├─ tailwind.config.ts
+└─ package.json
+```
+
+## `src/app/` — routes [#srcapp--routes]
+
+File-based routing over `src/app/**/page.tsx`, with `layout.tsx`, dynamic
+`[param]` segments, and `loading` / `error` / `not-found` boundaries. Your root
+layout wraps everything in `<App>`. See [Routing](/docs/guides/routing).
+
+## `src/api/` — API routes [#srcapi--api-routes]
+
+`src/api/<path>/route.ts` exports one function per HTTP method and is served at
+`/api/<path>`. These run on the server (Node) in both dev and prod. See
+[API Routes](/docs/guides/api-routes).
+
+## Server actions [#server-actions]
+
+`'use server'` functions (anywhere under `src/`, e.g. `src/actions.ts`) run on
+the server and are called from the client with `useAction`. See
+[Server Actions](/docs/guides/server-actions).
+
+## `murasaki.config.ts` [#murasakiconfigts]
+
+Your app's identity, window, and build settings:
+
+```ts title="murasaki.config.ts"
+import { defineConfig } from 'murasaki'
+
+export default defineConfig({
+  appId: 'com.example.my-app',
+  productName: 'My App',
+  version: '0.1.0',
+  icon: 'src/assets/icon.png',
+  window: { width: 1000, height: 700 },
+})
+```
+
+See [Configuration](/docs/building/configuration) for every field.
+
+
+# Quick start (/docs/getting-started/quick-start)
+
+
+
+## Prerequisites [#prerequisites]
+
+* **Node.js 22+**
+* **macOS** (Apple Silicon or Intel) for building `.app` / `.dmg`. `murasaki dev`
+  works cross-platform; bundling is macOS-only for now.
+
+## Scaffold [#scaffold]
+
+```bash
+pnpm create murasaki@latest my-app
+cd my-app
+```
+
+This creates a React 19 + Vite + Tailwind app with a Next.js-like layout, a
+native window, and a working context menu — no `index.html` or entry file to
+maintain (murasaki owns the app shell).
+
+## Develop [#develop]
+
+```bash
+pnpm dev
+```
+
+A native window opens on top of the Vite dev server — **React Fast Refresh and
+HMR work as usual**. Edit `src/app/page.tsx` and the window updates instantly.
+
+Right-click anywhere for the app's native menu; right-click the card for its own
+scoped menu — both are real `NSMenu`s, not HTML popups.
+
+## Build a distributable [#build-a-distributable]
+
+```bash
+pnpm bundle       # -> dist/bundle/<App>.app
+pnpm installer    # -> dist/<App>-<version>.dmg  (drag-to-install)
+```
+
+The `.app` ships a portable Node runtime and a native launcher, so it runs on
+other Macs — not just your build machine. To build for the other architecture:
+
+```bash
+pnpm bundle --arch x64     # build an x64 .app on an Apple Silicon Mac
+```
+
+<Callout type="warn">
+  Unsigned builds trigger Gatekeeper on other machines (recipients right-click →
+  **Open** the first time). To ship a signed, notarized app with no warning, see
+  [Distribution → Signing](/docs/building/distribution#signing--notarization).
+</Callout>
+
+## Next [#next]
+
+<Cards>
+  <Card title="Project structure" href="/docs/getting-started/project-structure" />
+
+  <Card title="Routing" href="/docs/guides/routing" />
+
+  <Card title="Distribution" href="/docs/building/distribution" />
+</Cards>
+
+
+# API Routes (/docs/guides/api-routes)
+
+
+
+A `src/api/<path>/route.ts` file exports one function per HTTP method, served
+at `/api/<path>`:
+
+```ts title="src/api/hello/route.ts"
+// GET /api/hello
+import type { RouteHandler } from 'murasaki'
+
+export const GET: RouteHandler = async (request) => {
+  return Response.json({ message: `Hello from Node ${process.version}` })
+}
+
+export const POST: RouteHandler = async (request) => {
+  const body = await request.json()
+  return Response.json({ received: body })
+}
+```
+
+`RouteHandler` takes a Web `Request` and a `context` with `params`, and
+returns a Web `Response` — `Response.json(...)`, `new Response(...)`, status
+codes, headers, all standard.
+
+## Dynamic segments [#dynamic-segments]
+
+A `[name]` folder captures a segment, exposed on `context.params`:
+
+```ts title="src/api/greet/[name]/route.ts"
+// GET /api/greet/:name
+import type { RouteHandler } from 'murasaki'
+
+export const GET: RouteHandler = async (_request, { params }) => {
+  return Response.json({ greeting: `Hello, ${params.name}!` })
+}
+```
+
+<Callout type="warn">
+  Only single-segment `[name]` params are supported today — a catch-all
+  (`[...name]`) segment isn't implemented yet.
+</Callout>
+
+## Calling a route [#calling-a-route]
+
+```ts
+const res = await fetch('/api/hello')
+const data = await res.json()
+```
+
+Handlers run on the server in both dev (a Vite middleware) and prod (the
+bundled Node server), so they can reach the filesystem, a database, or
+secrets.
+
+## API routes vs. server actions [#api-routes-vs-server-actions]
+
+Both run on the server — pick by shape:
+
+* **API routes** are addressable HTTP endpoints. Any client can `fetch` them —
+  good for webhooks, third-party callers, REST-ish surfaces.
+* **Server actions** ([guide](/docs/guides/server-actions)) are typed RPC wired
+  into React 19's form / `useAction` flow — no URL, no `fetch` boilerplate.
+
+They coexist in the same app.
+
+## Next [#next]
+
+<Cards>
+  <Card title="Server Actions" href="/docs/guides/server-actions" />
+
+  <Card title="Middleware" href="/docs/guides/middleware" />
+</Cards>
+
+
+# Context Menu (/docs/guides/context-menu)
+
+
+
+murasaki's context menu is declared with a hook, not markup, so it lives right
+next to your state — its `action`s can close over `useState` setters. None of
+it renders HTML: items are posted to the Rust side, which pops a real OS menu
+(`NSMenu` on macOS, `HMENU` on Windows, `GtkMenu` on Linux).
+
+## The whole-window menu [#the-whole-window-menu]
+
+Calling `useContextMenu` with no id declares the default menu — it opens
+anywhere the user right-clicks that isn't claimed by a scoped menu:
+
+```tsx title="src/app/layout.tsx"
+import { useContextMenu, Action } from 'murasaki'
+
+useContextMenu([
+  { label: 'Reload', shortcut: 'command,R', action: <Action.Reload /> },
+  { separator: true },
+  { label: 'Copy', action: <Action.Copy /> },
+])
+```
+
+## Scoped menus [#scoped-menus]
+
+Give the menu an id and tag a region with a matching `<ContextMenuTrigger>` —
+only that region opens it, and it takes priority over the window default:
+
+```tsx
+import { useContextMenu, ContextMenuTrigger } from 'murasaki'
+import { useState } from 'react'
+
+function Counter() {
+  const [count, setCount] = useState(0)
+
+  useContextMenu('card', [
+    { label: 'Increment', action: () => setCount((n) => n + 1) },
+  ])
+
+  return (
+    <ContextMenuTrigger id="card">
+      <div>Clicked {count} times</div>
+    </ContextMenuTrigger>
+  )
+}
+```
+
+`<ContextMenuTrigger>` clones its child by default when it has exactly one
+element child (no wrapper node); pass `asChild={false}` to force a
+`display: contents` `<span>` wrapper instead (e.g. with multiple children).
+
+## Item shape [#item-shape]
+
+Each entry is either a divider or:
+
+```ts
+interface ContextMenuEntry {
+  label: string
+  shortcut?: string          // e.g. "command,I" — also wired to keydown directly
+  disabled?: boolean
+  action?: ContextMenuAction // a built-in <Action.*/> element, or a function
+  items?: ContextMenuItemSpec[] // a submenu, instead of an action
+}
+
+type ContextMenuItemSpec = ContextMenuEntry | { separator: true }
+```
+
+`shortcut` both sets the menu's native accelerator label and registers a
+`keydown` handler, so it fires without the menu being open.
+
+## Actions [#actions]
+
+`action` is either your own function, or one of the built-in `<Action.*/>`
+elements — native OS roles (`Copy`, `Paste`, `Cut`, `SelectAll`, `Undo`,
+`Redo`, `Quit`) or client behaviors (`Reload`, `Navigate`, `Run`). See
+[Native APIs](/docs/guides/native-apis#built-in-menu-actions) for the full
+list.
+
+## Reusable actions with `createActions` [#reusable-actions-with-createactions]
+
+Define your app's actions once — typically in `src/lib/action.ts`, backed by a
+store so they're callable from anywhere — and drop them into any menu as
+`<Action.name />`:
+
+```ts title="src/lib/action.ts"
+import { createActions } from 'murasaki'
+import { useCounter } from './counter'
+
+export const Action = createActions({
+  increment: () => useCounter.getState().increment(),
+  reset: () => useCounter.getState().reset(),
+})
+```
+
+```tsx
+import { Action } from '@/lib/action'
+
+useContextMenu('card', [
+  { label: 'Increment', shortcut: 'command,I', action: <Action.increment /> },
+  { label: 'Reset counter', action: <Action.reset /> },
+])
+```
+
+The object `createActions` returns also includes the built-ins (`Action.Copy`,
+`Action.Reload`, …), so a file can import a single `Action` for everything.
+
+<Callout type="info">
+  Only one whole-window (`useContextMenu(items)`, no id) menu should be
+  mounted at a time — mounting a second one logs a dev warning, and the last
+  one mounted wins.
+</Callout>
+
+## Next [#next]
+
+<Cards>
+  <Card title="Native APIs" href="/docs/guides/native-apis" description="The rest of murasaki's native surface." />
+
+  <Card title="Styling" href="/docs/guides/styling" description="Tailwind + @murasakijs/ui." />
+</Cards>
+
+
+# Metadata (/docs/guides/metadata)
+
+
+
+A page or layout can export a static `metadata` object, or an async
+`generateMetadata()` for values that depend on route params:
+
+```tsx title="src/app/blog/[slug]/page.tsx"
+import type { Metadata } from 'murasaki'
+
+export const metadata: Metadata = {
+  title: 'Blog',
+  description: 'Posts about murasaki.',
+}
+```
+
+```tsx
+import type { GenerateMetadata } from 'murasaki'
+
+export const generateMetadata: GenerateMetadata = async ({ params }) => {
+  return { title: `Post: ${params.slug}` }
+}
+```
+
+`Metadata` also accepts `icons` (`icon` / `shortcut` / `apple`) and
+`openGraph` (`title` / `description` / `images`).
+
+## How it's applied [#how-its-applied]
+
+On every navigation, `<AppRouter>` resolves metadata root → leaf — each
+ancestor layout's `metadata` merges under the matched page's — then applies it
+to the document:
+
+* `document.title` (only touched when a title actually resolves — never
+  blanked out)
+* `<meta name="description">`
+* Open Graph `<meta property="og:...">` tags (falling back to `title` /
+  `description` when `openGraph` fields are omitted)
+* `<link rel="icon">`, from `icons.icon`
+
+A page's `generateMetadata` (if present) is awaited and merged on top after
+the static `metadata` chain resolves.
+
+<Callout type="warn">
+  This sets the **document's** title/meta tags, not the native window's title
+  bar — the window title comes from `window.title` in `murasaki.config.ts`
+  (see [Configuration](/docs/building/configuration)) and is set once at
+  launch.
+</Callout>
+
+## Next [#next]
+
+<Cards>
+  <Card title="Routing" href="/docs/guides/routing" />
+
+  <Card title="Configuration" href="/docs/building/configuration" />
+</Cards>
+
+
+# Middleware (/docs/guides/middleware)
+
+
+
+`src/middleware.ts` may export a default function that runs before every
+navigation — initial mount, `push`/`replace`, and browser back/forward — and
+can redirect it:
+
+```ts title="src/middleware.ts"
+import type { Middleware } from 'murasaki'
+
+const middleware: Middleware = ({ pathname }) => {
+  if (pathname === '/admin') return { redirect: '/' }
+}
+
+export default middleware
+```
+
+It may be async (e.g. an auth check) — `<AppRouter>` awaits it before
+rendering the matched route, rendering nothing in between so the guarded
+route never flashes.
+
+<Callout type="info">
+  A redirect loop (5+ consecutive redirects) is caught automatically: murasaki
+  logs a warning and renders the current path as-is rather than hanging.
+</Callout>
+
+This is murasaki's client-side equivalent of Next.js middleware — there's no
+edge runtime involved, since it runs in the same WebView as your routes.
+
+## Next [#next]
+
+<Cards>
+  <Card title="Routing" href="/docs/guides/routing" />
+</Cards>
+
+
+# Native APIs (/docs/guides/native-apis)
+
+
+
+murasaki's native window, menus, and OS integration are powered by
+[`@murasakijs/native`](https://www.npmjs.com/package/@murasakijs/native) — a
+self-authored Rust binding (tao/wry/muda) — so you never write Rust. This page
+covers what's actually reachable **from your React app** today.
+
+## Window & native menu bar [#window--native-menu-bar]
+
+The window itself — size, title, resizability, macOS vibrancy — is declared
+once in `murasaki.config.ts`'s `window` field, not called imperatively from
+React. See [Configuration](/docs/building/configuration) for the full shape.
+
+On macOS, the standard App/Edit/Window menu bar (About, Services, Hide, Quit,
+Edit, Window) is generated for you and localized from `config.locales` — no
+code required.
+
+## Context menu [#context-menu]
+
+The right-click context menu is declared with `useContextMenu` — a hook, not
+markup — and posts to the Rust side, which pops a real `NSMenu` / `HMENU` /
+`GtkMenu`. See the dedicated [Context Menu](/docs/guides/context-menu) guide.
+
+## Built-in menu actions [#built-in-menu-actions]
+
+An item's `action` can be one of the built-in `<Action.*/>` elements instead
+of a function — these run a native role (handled by the OS itself) or a small
+client-side behavior:
+
+| Action                                                                                                                | Behavior                                                      |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `<Action.Copy />`, `<Action.Paste />`, `<Action.Cut />`, `<Action.SelectAll />`, `<Action.Undo />`, `<Action.Redo />` | Native OS edit roles                                          |
+| `<Action.Quit />`                                                                                                     | Native quit role                                              |
+| `<Action.Reload />`                                                                                                   | Reloads the window (`location.reload()`)                      |
+| `<Action.Navigate to="/path" />`                                                                                      | Client-side navigation via the router                         |
+| `<Action.Run action={fn} />`                                                                                          | Runs a plain function (same as passing the function directly) |
+
+## Auto-update [#auto-update]
+
+`useUpdate()` / `<UpdateButton />` talk to the native updater over the same
+IPC channel, driven by the `updater` config (GitHub releases or a custom
+endpoint):
+
+```tsx
+import { useUpdate } from 'murasaki'
+
+const { status, latest, check, download, install } = useUpdate()
+```
+
+`status` moves through `idle → checking → available → downloading → ready`
+(or `not-available` / `error`). `<UpdateButton />` is a ready-made button that
+wraps this for the common case.
+
+<Callout type="warn">
+  **Not yet public:** open/save/directory dialogs, clipboard read/write, OS
+  notifications, tray icons, and shell/"reveal in Finder" all exist inside
+  `@murasakijs/native` and are used internally by the murasaki CLI (the native
+  window, the `.app`'s About panel, etc.), but there's no public React hook
+  exposing them to application code yet. If you need one of these today,
+  don't guess at an API — it isn't there. This is tracked for a future
+  release.
+</Callout>
+
+## Next [#next]
+
+<Cards>
+  <Card title="Context Menu" href="/docs/guides/context-menu" description="The full useContextMenu API." />
+
+  <Card title="Configuration" href="/docs/building/configuration" description="Window, signing, and installer settings." />
+</Cards>
+
+
+# Routing (/docs/guides/routing)
+
+
+
+Every `src/app/**/page.tsx` becomes a route automatically — no router config to
+write. A Vite plugin scans `src/app` and emits a virtual route table that
+`<AppRouter>` (mounted for you by the scaffold's entry) matches on every
+navigation.
+
+```txt
+src/app/
+├─ layout.tsx        # wraps every route
+├─ page.tsx          # "/"
+├─ about/
+│  └─ page.tsx       # "/about"
+└─ blog/
+   └─ [slug]/
+      └─ page.tsx    # "/blog/:slug"
+```
+
+## Layouts [#layouts]
+
+`layout.tsx` wraps every route beneath it (nested layouts compose root → leaf).
+Your **root layout** should wrap its children in `<App>` — a full-window frame
+component from `murasaki`:
+
+```tsx title="src/app/layout.tsx"
+import type { ReactNode } from 'react'
+import { App, useContextMenu } from 'murasaki'
+
+export default function Layout({ children }: { children: ReactNode }) {
+  useContextMenu([{ label: 'Reload', shortcut: 'command,R', action: () => location.reload() }])
+
+  return <App className="flex items-center justify-center">{children}</App>
+}
+```
+
+## Dynamic segments [#dynamic-segments]
+
+A `[param]` folder captures a URL segment; read it with `useParams()`:
+
+```tsx title="src/app/blog/[slug]/page.tsx"
+import { useParams } from 'murasaki'
+
+export default function BlogPost() {
+  const { slug } = useParams()
+  return <p>Post: {slug}</p>
+}
+```
+
+Static segments always win over dynamic ones, and a more-specific match (more
+literal segments) wins over a less-specific one — the same precedence Next.js
+uses. A `(group)` folder — parens, no brackets — organizes routes without
+adding a URL segment.
+
+## Loading, error, and not-found boundaries [#loading-error-and-not-found-boundaries]
+
+Drop these files next to (or above) a `page.tsx`:
+
+* **`loading.tsx`** — shown while the page suspends (wrapped in a `<Suspense>`).
+* **`error.tsx`** — an error boundary; exports a component receiving `{ error,
+  reset }`. Catches render errors thrown under that route.
+* **`not-found.tsx`** — rendered when no route matches; the nearest one in the
+  URL's ancestor chain wins.
+
+Each is scoped to its own subtree, the same as Next.js App Router.
+
+## Navigation [#navigation]
+
+Use `<Link>` for client-side navigation (no full reload):
+
+```tsx
+import { Link } from 'murasaki'
+
+<Link href="/about">About</Link>
+```
+
+`useRouter()` gives you `push` / `replace` / `back` / `pathname` imperatively,
+and `usePathname()` reads the current path.
+
+<Callout type="info">
+  A plain `<a href="https://...">` to an off-origin URL opens in the user's
+  **default system browser**, not inside the app window — you don't need to
+  special-case external links.
+</Callout>
+
+## Next [#next]
+
+<Cards>
+  <Card title="Middleware" href="/docs/guides/middleware" description="Run a route guard before every navigation." />
+
+  <Card title="Metadata" href="/docs/guides/metadata" description="Set the document title and meta tags per route." />
+</Cards>
+
+
+# Server Actions (/docs/guides/server-actions)
+
+
+
+React 19-style server actions — same shape as `useActionState`. A `'use
+server'` function actually runs in **Node**, not the browser.
+
+## Define an action [#define-an-action]
+
+```ts title="src/actions.ts"
+'use server'
+import { defineAction } from 'murasaki'
+import type { ActionState } from 'murasaki'
+
+export const greet = defineAction(
+  async (_prev: ActionState<string>, formData: FormData): Promise<ActionState<string>> => {
+    const name = formData.get('name')
+    return { data: `Hello, ${name}!`, error: null, isPending: false }
+  },
+)
+```
+
+`defineAction` is a typed passthrough — it exists so the `'use server'`
+semantics carry through TypeScript. The actual code-splitting happens in a
+Vite plugin that detects the directive.
+
+## Call it from a page [#call-it-from-a-page]
+
+```tsx title="src/app/page.tsx"
+import { useAction } from 'murasaki'
+import { greet } from '../actions'
+
+export default function Home() {
+  const [state, run, isPending] = useAction(greet, {
+    data: null,
+    error: null,
+    isPending: false,
+  })
+
+  return (
+    <form action={run}>
+      <input name="name" />
+      <button disabled={isPending}>Greet</button>
+      {state.data && <p>{state.data}</p>}
+    </form>
+  )
+}
+```
+
+`useAction` wraps React 19's `useActionState` directly, so `[state, run,
+isPending]` is exactly the shape you already know from Next.js. To invoke an
+action outside a `<form>` (e.g. from a button's `onClick`), call it directly —
+`callAction(fn, ...args)` is a thin passthrough for that case.
+
+## How it runs [#how-it-runs]
+
+The Vite plugin splits a `'use server'` module in two: the client bundle gets
+a typed `fetch` stub (`fetch('/__murasaki/action/…')`), and the function body
+stays server-side.
+
+* **Dev** — a Vite middleware receives the stub's request and invokes the real
+  function via `ssrLoadModule`.
+* **Prod** — `murasaki bundle` compiles a self-contained action registry
+  (`dist/server`), and the bundled Node child server (spawned by the native
+  launcher) serves the same `/__murasaki/action/…` requests against it.
+
+Either way, the action itself never ships to the client — only the stub does.
+
+<Callout type="info">
+  A `'use server'` file can live anywhere under `src/` (`src/actions.ts` is the
+  common convention) — it isn't tied to `src/app/` or `src/api/`.
+</Callout>
+
+## Next [#next]
+
+<Cards>
+  <Card title="API Routes" href="/docs/guides/api-routes" description="Addressable HTTP endpoints for anything that isn't a form/RPC call." />
+</Cards>
+
+
+# Styling (/docs/guides/styling)
+
+
+
+The scaffold ships Tailwind CSS and [`@murasakijs/ui`](https://www.npmjs.com/package/@murasakijs/ui) — a
+shadcn/ui-style component library built on Radix primitives, styled with the
+same `cn()` + `class-variance-authority` conventions shadcn/ui users already
+know.
+
+## Setup [#setup]
+
+Import the stylesheet once (the scaffold already does this in the root
+layout), and extend your Tailwind config with the shared preset:
+
+```tsx title="src/app/layout.tsx"
+import '@murasakijs/ui/styles.css'
+import './globals.css'
+```
+
+```ts title="tailwind.config.ts"
+import type { Config } from 'tailwindcss'
+
+export default {
+  presets: [require('@murasakijs/ui/tailwind-preset')],
+  content: [
+    './src/**/*.{ts,tsx}',
+    './node_modules/@murasakijs/ui/dist/**/*.js',
+  ],
+  darkMode: ['selector', '[data-theme="dark"]'],
+} satisfies Config
+```
+
+## Components [#components]
+
+Import components directly from `@murasakijs/ui`:
+
+```tsx
+import { Button, Card, CardHeader, CardTitle, CardContent } from '@murasakijs/ui'
+
+function Example() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Try it out</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Button variant="outline">Click me</Button>
+      </CardContent>
+    </Card>
+  )
+}
+```
+
+The package currently ships:
+
+* **Layout & content** — `Card`, `Separator`, `Accordion`, `Tabs`, `ScrollArea`, `Table`, `Skeleton`
+* **Forms & inputs** — `Button`, `Input`, `Textarea`, `Label`, `Checkbox`, `Switch`, `RadioGroup`, `Select`
+* **Overlays** — `Dialog`, `Sheet`, `Popover`, `Tooltip`, `DropdownMenu`, `Command` (a command palette)
+* **Feedback** — `Alert`, `Badge`, `Progress`, `Toast` / `Toaster` (+ `useToast`)
+* **Misc** — `Avatar`, `cn` (the `clsx` + `tailwind-merge` class helper)
+
+`Button` supports `variant` (`default` / `secondary` / `outline` / `ghost` /
+`destructive` / `link`) and `size` (`default` / `sm` / `lg` / `icon`) props,
+plus `asChild` to render as a different element (Radix `Slot`) — the same
+pattern as the rest of the library.
+
+<Callout type="info">
+  `@murasakijs/ui` is not required — it's Tailwind + Radix under the hood, so
+  you can swap in your own components or another library instead.
+</Callout>
+
+## Next [#next]
+
+<Cards>
+  <Card title="Native APIs" href="/docs/guides/native-apis" />
+</Cards>
