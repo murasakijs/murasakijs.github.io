@@ -1,4 +1,4 @@
-# Quick start (/docs/getting-started/quick-start)
+# Quick start (/en/docs/getting-started/quick-start)
 
 
 

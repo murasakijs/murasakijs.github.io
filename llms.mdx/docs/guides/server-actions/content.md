@@ -1,4 +1,4 @@
-# Server Actions (/docs/guides/server-actions)
+# Server Actions (/en/docs/guides/server-actions)
 
 
 

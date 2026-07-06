@@ -1,4 +1,4 @@
-# Introduction (/docs)
+# Introduction (/en/docs)
 
 
 
@@ -57,7 +57,7 @@ app without learning Rust or hand-wiring IPC.
 </Cards>
 
 
-# CLI reference (/docs/building/cli)
+# CLI reference (/en/docs/building/cli)
 
 
 
@@ -161,7 +161,7 @@ directly from your GitHub Releases.
 </Cards>
 
 
-# Configuration (/docs/building/configuration)
+# Configuration (/en/docs/building/configuration)
 
 
 
@@ -280,7 +280,7 @@ never from this config — see
 </Cards>
 
 
-# Distribution (/docs/building/distribution)
+# Distribution (/en/docs/building/distribution)
 
 
 
@@ -409,7 +409,7 @@ Add these repository secrets to sign + notarize (omit them all for an unsigned
 </Cards>
 
 
-# Project structure (/docs/getting-started/project-structure)
+# Project structure (/en/docs/getting-started/project-structure)
 
 
 
@@ -472,7 +472,7 @@ export default defineConfig({
 See [Configuration](/docs/building/configuration) for every field.
 
 
-# Quick start (/docs/getting-started/quick-start)
+# Quick start (/en/docs/getting-started/quick-start)
 
 
 
@@ -536,7 +536,7 @@ pnpm bundle --arch x64     # build an x64 .app on an Apple Silicon Mac
 </Cards>
 
 
-# API Routes (/docs/guides/api-routes)
+# API Routes (/en/docs/guides/api-routes)
 
 
 
@@ -610,7 +610,7 @@ They coexist in the same app.
 </Cards>
 
 
-# Context Menu (/docs/guides/context-menu)
+# Context Menu (/en/docs/guides/context-menu)
 
 
 
@@ -732,7 +732,7 @@ The object `createActions` returns also includes the built-ins (`Action.Copy`,
 </Cards>
 
 
-# Metadata (/docs/guides/metadata)
+# Metadata (/en/docs/guides/metadata)
 
 
 
@@ -791,7 +791,7 @@ the static `metadata` chain resolves.
 </Cards>
 
 
-# Middleware (/docs/guides/middleware)
+# Middleware (/en/docs/guides/middleware)
 
 
 
@@ -828,7 +828,7 @@ edge runtime involved, since it runs in the same WebView as your routes.
 </Cards>
 
 
-# Native APIs (/docs/guides/native-apis)
+# Native APIs (/en/docs/guides/native-apis)
 
 
 
@@ -902,7 +902,7 @@ wraps this for the common case.
 </Cards>
 
 
-# Routing (/docs/guides/routing)
+# Routing (/en/docs/guides/routing)
 
 
 
@@ -997,7 +997,7 @@ and `usePathname()` reads the current path.
 </Cards>
 
 
-# Server Actions (/docs/guides/server-actions)
+# Server Actions (/en/docs/guides/server-actions)
 
 
 
@@ -1077,7 +1077,7 @@ Either way, the action itself never ships to the client — only the stub does.
 </Cards>
 
 
-# Styling (/docs/guides/styling)
+# Styling (/en/docs/guides/styling)
 
 
 

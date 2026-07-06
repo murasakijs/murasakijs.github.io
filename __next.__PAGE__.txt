@@ -1,0 +1,5 @@
+1:"$Sreact.fragment"
+2:I[203576,["/_next/static/chunks/0kx_y8byb5tdm.js","/_next/static/chunks/25v33n9u18bt7.js"],"OutletBoundary"]
+3:"$Sreact.suspense"
+0:{"rsc":["$","$1","c",{"children":[[["$","meta",null,{"httpEquiv":"refresh","content":"0; url=/en/"}],["$","script",null,{"dangerouslySetInnerHTML":{"__html":"location.replace('/en/');"}}],["$","p",null,{"children":["Redirecting to ",["$","a",null,{"href":"/en/","children":"murasaki docs"}],"…"]}]],null,["$","$L2",null,{"children":["$","$3",null,{"name":"Next.MetadataOutlet","children":"$@4"}]}]]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"RfRi_n-l4YEdZ91L6t1CV"}
+4:null

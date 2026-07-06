@@ -1,4 +1,4 @@
-# Configuration (/docs/building/configuration)
+# Configuration (/en/docs/building/configuration)
 
 
 

@@ -1,4 +1,4 @@
-# Project structure (/docs/getting-started/project-structure)
+# Project structure (/en/docs/getting-started/project-structure)
 
 
 

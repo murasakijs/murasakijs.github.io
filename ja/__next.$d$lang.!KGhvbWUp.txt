@@ -1,0 +1,5 @@
+1:"$Sreact.fragment"
+2:I[895882,["/_next/static/chunks/0kx_y8byb5tdm.js","/_next/static/chunks/25v33n9u18bt7.js","/_next/static/chunks/2nrhzsi_g5zzk.js","/_next/static/chunks/2clzc32daabp0.js","/_next/static/chunks/2y9zm9xxvqkv5.js","/_next/static/chunks/2djtt7doo4g5w.js"],"HomeLayout"]
+3:I[268463,["/_next/static/chunks/0kx_y8byb5tdm.js","/_next/static/chunks/25v33n9u18bt7.js"],"default"]
+4:I[357986,["/_next/static/chunks/0kx_y8byb5tdm.js","/_next/static/chunks/25v33n9u18bt7.js"],"default"]
+0:{"rsc":["$","$1","c",{"children":[[["$","script","script-0",{"src":"/_next/static/chunks/2clzc32daabp0.js","async":true}],["$","script","script-1",{"src":"/_next/static/chunks/2y9zm9xxvqkv5.js","async":true}],["$","script","script-2",{"src":"/_next/static/chunks/2djtt7doo4g5w.js","async":true}]],["$","$L2",null,{"nav":{"title":"murasaki","url":"/ja"},"githubUrl":"https://github.com/murasakijs/murasaki","children":["$","$L3",null,{"parallelRouterKey":"children","template":["$","$L4",null,{}]}]}]]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"RfRi_n-l4YEdZ91L6t1CV"}

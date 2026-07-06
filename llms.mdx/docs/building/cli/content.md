@@ -1,4 +1,4 @@
-# CLI reference (/docs/building/cli)
+# CLI reference (/en/docs/building/cli)
 
 
 
